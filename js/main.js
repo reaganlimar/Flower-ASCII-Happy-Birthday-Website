@@ -11,8 +11,25 @@
   var ctx = canvas.getContext('2d', { alpha: false });
   var promptEl = document.getElementById('prompt');
   var promptTxt = promptEl.querySelector('.txt');
+  var tapEl = document.getElementById('tap');
 
   var S = null, clock = cfg.startAt, last = null, mode = null, typed = -2, lastSize = '';
+  var begun = cfg.autoStart;
+
+  // The piece waits on a black screen with "Tap Anywhere" until the first tap.
+  function begin() {
+    if (begun) return;
+    begun = true;
+    last = null;
+    if (clock <= 0) clock = -0.9; // a beat of pure black before the cursor appears
+    tapEl.classList.add('gone');
+    setTimeout(function () { tapEl.hidden = true; }, 700);
+  }
+  tapEl.addEventListener('pointerdown', begin);
+  tapEl.addEventListener('click', begin);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); begin(); }
+  });
 
   function layout() {
     var cssW = window.innerWidth, cssH = window.innerHeight;
@@ -101,7 +118,9 @@
 
   function bloomOverlays(t) {
     var out = [], tm = cfg.timing, G = S.G;
-    if (t < tm.cursorBlink) {
+    if (t < 0) {
+      // still black after the tap
+    } else if (t < tm.cursorBlink) {
       if (t % 1.06 < 0.6) out.push({ i: S.center, block: true, col: cfg.cursorColor, a: 0.92 });
     } else if (t < tm.cursorBlink + tm.cursorDrop && S.firstBase >= 0) {
       // The cursor walks down, row by row, to where the first stem sprouts.
@@ -155,7 +174,7 @@
   /* ---------- loop ---------- */
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!S) return;
+    if (!S || !begun) return;
     if (last === null) last = now;
     var dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -193,7 +212,7 @@
   });
 
   // Testing hooks (no UI): Bloom.seek(seconds), Bloom.state().
-  B.seek = function (t) { clock = Math.max(0, t); mode = null; typed = -2; };
+  B.seek = function (t) { begin(); clock = Math.max(0, t); mode = null; typed = -2; };
   B.state = function () {
     return S && { clock: clock, mode: mode, bloomEnd: S.bloomEnd, holdEnd: S.holdEnd, transEnd: S.transEnd,
       grid: S.G.cols + 'x' + S.G.rows, cell: S.G.cw + 'x' + S.G.ch, layers: S.bouquet.layers.length,
@@ -206,6 +225,8 @@
   function start() {
     if (started) return;
     started = true;
+    if (begun) tapEl.hidden = true;
+    else tapEl.classList.add('on');
     requestAnimationFrame(frame);
     lastSize = window.innerWidth + 'x' + window.innerHeight + '@' + window.devicePixelRatio;
     build();

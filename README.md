@@ -1,6 +1,7 @@
 # for you
 
-A small digital birthday card. On a black screen, a terminal cursor blinks, then
+A small digital birthday card. It opens on a black screen that says
+"Tap Anywhere"; a tap (or click, or Enter) starts it. A terminal cursor blinks, then
 a bouquet of pink lilies grows one stem and one flower at a time, built from
 thousands of colored characters. After the finished bouquet holds for a moment,
 its characters lift off and reassemble into a large white cursive
@@ -45,4 +46,5 @@ Flower colors, positions, sizes and bloom order are in `js/bouquet-data.js`.
 Everything is a pure function of one clock, so resizing mid-animation rebuilds
 the scene at the same moment, and switching tabs pauses the clock.
 
-Preview helpers (no visible UI): `?speed=4` plays faster, `?t=30` starts at second 30.
+Preview helpers (no visible UI): `?speed=4` plays faster, `?t=30` starts at second 30,
+`?autoplay` skips the "Tap Anywhere" screen.

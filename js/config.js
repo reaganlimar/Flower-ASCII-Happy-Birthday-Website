@@ -12,6 +12,8 @@ window.Bloom = window.Bloom || {};
     // Debug helpers (no UI): ?speed=4 plays 4x faster, ?t=30 jumps to second 30.
     speed: Math.min(20, Math.max(0.1, num('speed', 1))),
     startAt: Math.max(0, num('t', 0)),
+    // Skip the "Tap Anywhere" screen (?autoplay, or when jumping with ?t=).
+    autoStart: params.has('autoplay') || num('t', 0) > 0,
 
     // The message, one entry per line of big ASCII letters.
     lines: ['Happy', 'Birthday!'],
