@@ -65,7 +65,6 @@
     var bouquet = new B.GridScene(R);
     var info = B.buildBouquet(R, bouquet, cfg);
     bouquet.finalize();
-    B.sound.setEvents(info.sounds);
     var stars = B.addStars(R, bouquet, tm.cursorBlink + tm.cursorDrop + 1, info.end);
     bouquet.finalize();
     stars.forEach(function (s) { s.h1 = U.hash(s.i, 71, 1); s.h2 = U.hash(s.i, 72, 2); });
@@ -83,6 +82,9 @@
 
     var text = B.buildText(R, cfg);
     var trans = new B.Transition(R, src, text, stars, holdEnd);
+    B.sound.setEvents(info.sounds.concat(B.sound.messageCues(trans.cues, {
+      start: trans.end + SWEEP.delay, per: SWEEP.per, dur: SWEEP.dur,
+    })));
 
     // Final still: letters, their shadow and the remaining background specks.
     var final = new B.GridScene(R), used = new Set();
@@ -145,10 +147,13 @@
     return out;
   }
 
+  // Shimmer sweeps across the finished message (also cued in js/sound.js).
+  var SWEEP = { delay: 1.4, per: 7.5, dur: 2.4 };
+
   function finalOverlays(t) {
     var out = [];
     starOverlays(S.finalStars, t, out);
-    var start = S.transEnd + 1.4, per = 7.5, dur = 2.4;
+    var start = S.transEnd + SWEEP.delay, per = SWEEP.per, dur = SWEEP.dur;
     if (t > start && (t - start) % per < dur) {
       // A slow diagonal shimmer sweeps across the letters.
       var bc = U.lerp(S.c0 - 14, S.c1 + 14, ((t - start) % per) / dur);

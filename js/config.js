@@ -15,9 +15,11 @@ window.Bloom = window.Bloom || {};
     // Skip the "Tap Anywhere" screen (?autoplay, or when jumping with ?t=).
     autoStart: params.has('autoplay') || num('t', 0) > 0,
 
-    // Bloom sound effects (synthesized, no files). ?mute starts silent; M toggles.
+    // Sound effects (synthesized, no files). ?mute starts silent; M toggles.
     sound: !params.has('mute'),
     volume: 0.9,
+    // Once the message is complete, a music box plays the birthday tune.
+    birthdayTune: true,
 
     // The message, one entry per line of big ASCII letters.
     lines: ['Happy', 'Birthday!'],

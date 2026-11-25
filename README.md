@@ -7,13 +7,22 @@ thousands of colored characters. After the finished bouquet holds for a moment,
 its characters lift off and reassemble into a large white cursive
 **Happy Birthday!**, itself written in characters.
 
-The blooming has sound: each stem grows with a soft rustle, and each lily opens
-with a warm chord swell, rustling petals and a chime. A little sparkle plays as
-its stamens appear. The sounds are synthesized live with the Web Audio API (no
-audio files), all in one pentatonic key, and panned to where each flower sits.
-Press **M** to mute or unmute.
+It all has sound:
 
-The whole piece runs for about 45 seconds.
+- **Blooming:** each stem grows with a soft rustle, and each lily opens with a
+  warm chord swell, rustling petals and a chime. A little sparkle plays as its
+  stamens appear.
+- **Transition:** the bouquet lifts off with a rising whoosh. Tiny glints play
+  while characters are in the air. Each letter lands with a key click and a
+  music-box note, so the words rise in pitch as they are typed.
+- **Message:** a warm chord plays when the message is complete. A music box
+  then plays the birthday tune, and the first three light sweeps across the
+  letters get a soft shimmer before it all goes quiet.
+
+The sounds are synthesized live with the Web Audio API (no audio files) and
+panned to where things happen on screen. Press **M** to mute or unmute.
+
+The animation runs for about 45 seconds; the tune finishes about 12 seconds later.
 
 ## Run it
 
@@ -34,10 +43,12 @@ Edit `js/config.js`:
 - `titleFont` / `titleColor`: the cursive face and color of the message
 - `promptLine`: an optional small typed line under the message (empty by default)
 - `timing.hold`: how long the finished bouquet stays on screen
-- `sound` / `volume`: turn the bloom sounds off, or make them quieter or louder
+- `sound` / `volume`: turn all sound off, or make it quieter or louder
+- `birthdayTune`: set to `false` to skip the music-box tune after the message
 
 Flower colors, positions, sizes and bloom order are in `js/bouquet-data.js`.
-The chime melody and chords are the `SONG` and `CHORDS` tables in `js/sound.js`.
+The bloom chimes, the chords and the tune are the `SONG`, `CHORDS` and `TUNE`
+tables in `js/sound.js`.
 
 ## How it works
 
@@ -49,7 +60,7 @@ The chime melody and chords are the `SONG` and `CHORDS` tables in `js/sound.js`.
 | `js/glyphs.js` | Sprite atlas, so each colored character is a single `drawImage` |
 | `js/text.js` | Turns the message into big ASCII letters with a gradient and drop shadow |
 | `js/transition.js` | Particle flight from bouquet to letters; finished characters are cached offscreen |
-| `js/sound.js` | Web Audio synth for the bloom sounds, scheduled from the same clock as the visuals |
+| `js/sound.js` | Web Audio synth for every sound cue, scheduled from the same clock as the visuals |
 | `js/main.js` | Layout, phase timeline, overlays (cursor, twinkles, shimmer), resize handling |
 
 Everything is a pure function of one clock, so resizing mid-animation rebuilds

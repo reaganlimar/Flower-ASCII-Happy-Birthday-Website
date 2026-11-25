@@ -1,16 +1,22 @@
 /*
- * Sound for the blooming, synthesized live with the Web Audio API (no audio files).
+ * Sound, synthesized live with the Web Audio API (no audio files).
  *
- * The bouquet emits a timeline of events: a stem growing, a lily opening, its
- * anthers appearing, a leaf unfurling, a side bud. Each event becomes a small
- * voice:
- *   stem    soft rising rustle of filtered noise
- *   bloom   warm chord swell + six petal rustles + a glockenspiel-like chime
- *   sparkle three quick high notes when the stamens appear
- *   leaf    a short rustle
- *   bud     one tiny high chime
- * Everything sits in D major pentatonic, so overlapping flowers never clash,
- * and each voice is panned to where its flower is in the bouquet.
+ * The bouquet and the transition emit a timeline of events; each becomes a
+ * small voice:
+ *   stem     soft rising rustle of filtered noise
+ *   bloom    warm chord swell + six petal rustles + a glockenspiel-like chime
+ *   sparkle  three quick high notes when the stamens appear
+ *   leaf     a short rustle
+ *   bud      one tiny high chime
+ *   lift     a rising whoosh and swell as the bouquet loosens and takes off
+ *   fall     a falling whoosh for the characters drifting away
+ *   grain    tiny high glints while characters are in the air
+ *   letter   a key click + music-box note as each letter lands (rising runs)
+ *   message  a warm chord when the message is complete
+ *   note     the music-box birthday tune that follows
+ *   shimmer  a soft glassy sweep with the light that crosses the letters
+ * The blooming sits in D major pentatonic, so overlapping flowers never clash,
+ * and each voice is panned to where it happens on screen.
  *
  * Voices are scheduled slightly ahead on the audio clock, following the same
  * timeline clock as the visuals, so they stay in sync (and pause with them).
@@ -35,6 +41,26 @@ window.Bloom = window.Bloom || {};
     A:  { bass: [45, 52, 57], spark: [88, 93, 95] },
   };
   var BUD_NOTES = [93, 98, 90];
+  var PENTA = [74, 76, 78, 81, 83, 86, 88, 90, 93, 95, 98, 100]; // D5..E7
+  var GRAIN_NOTES = [93, 95, 98, 100, 102, 105];                 // A6..A7
+  var SHIMMER_NOTES = [86, 90, 93, 95, 98, 95, 93, 90, 86];
+
+  // The birthday tune (a public-domain melody) in D for music box:
+  // [MIDI note, beat]. Bass dyads land on the downbeats.
+  var TUNE = [
+    [81, 0], [81, 0.75], [83, 1], [81, 2], [86, 3], [85, 4],
+    [81, 6], [81, 6.75], [83, 7], [81, 8], [88, 9], [86, 10],
+    [81, 12], [81, 12.75], [93, 13], [90, 14], [86, 15], [85, 16], [83, 17],
+    [91, 18], [91, 18.75], [90, 19], [86, 20], [88, 21], [86, 22],
+  ];
+  var TUNE_BASS = [[1, [62, 69]], [4, [57, 64]], [7, [57, 64]], [10, [62, 69]], [13, [62, 69]],
+    [16, [55, 62]], [19, [62, 69]], [21, [57, 64]], [22, [50, 62]]];
+  var TUNE_BEAT = 0.46, TUNE_LEN = 25;
+  // Beat -> seconds: a held note before the last line, then a gentle slowdown.
+  function tuneTime(b) {
+    var x = b + (b > 17.5 ? 0.7 : 0), slow = Math.max(0, b - 18);
+    return (x + 0.35 * slow * slow / 14) * TUNE_BEAT;
+  }
   // Glockenspiel-like partials: [frequency ratio, level, decay share].
   var PARTIALS = [[1, 1, 1], [1.0035, 0.35, 0.9], [2.76, 0.28, 0.36], [5.40, 0.09, 0.18], [8.93, 0.035, 0.09]];
 
@@ -96,6 +122,7 @@ window.Bloom = window.Bloom || {};
       node.connect(s);
       s.connect(verb);
       g._n = 0;
+      g._pan = node === g ? null : node.pan;
       return g;
     }
 
@@ -148,7 +175,8 @@ window.Bloom = window.Bloom || {};
       }
     }
 
-    function rustle(b, when, dur, f0, f1, amp, q) {
+    // Swept band of noise; `peak` = where in the sound it is loudest (0..1).
+    function rustle(b, when, dur, f0, f1, amp, q, peak) {
       var n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
       n.buffer = noise;
       n.loop = true;
@@ -157,7 +185,7 @@ window.Bloom = window.Bloom || {};
       bp.frequency.setValueAtTime(f0, when);
       bp.frequency.exponentialRampToValueAtTime(f1, when + dur);
       g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(amp, when + dur * 0.4);
+      g.gain.linearRampToValueAtTime(amp, when + dur * (peak || 0.4));
       g.gain.linearRampToValueAtTime(0, when + dur);
       n.connect(bp);
       bp.connect(g);
@@ -165,10 +193,24 @@ window.Bloom = window.Bloom || {};
       run(n, b, when, when + dur + 0.05, Math.random() * 1.5);
     }
 
+    // A soft key press: a few milliseconds of bright noise.
+    function click(b, when, amp) {
+      var n = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = noise;
+      hp.type = 'highpass';
+      hp.frequency.value = 2400;
+      g.gain.setValueAtTime(amp, when);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 0.035);
+      n.connect(hp);
+      hp.connect(g);
+      g.connect(b);
+      run(n, b, when, when + 0.05, Math.random() * 1.5);
+    }
+
     // `sp` is the playback speed, so stretched sounds follow ?speed= previews.
     function play(e, when, sp) {
-      var pan = (e.u - 0.5) * 1.3, lvl = e.back ? 0.6 : e.hero ? 1.15 : 1, send = e.back ? 0.9 : 0.55;
-      var song = SONG[e.k % SONG.length], chord = CHORDS[song[0]], b;
+      var pan = e.u == null ? 0 : (e.u - 0.5) * 1.3, lvl = e.back ? 0.6 : e.hero ? 1.15 : 1, send = e.back ? 0.9 : 0.55;
+      var song = SONG[(e.k || 0) % SONG.length], chord = CHORDS[song[0]], b;
       if (e.type === 'stem') {
         rustle(bus(pan, send), when, Math.max(0.4, e.dur / sp), 260, 1300, 0.075 * lvl, 0.7);
       } else if (e.type === 'bloom') {
@@ -189,6 +231,39 @@ window.Bloom = window.Bloom || {};
         rustle(b, when + 0.35 / sp, 0.8, 1100, 2400, 0.018, 1.6);
       } else if (e.type === 'bud') {
         bell(bus(pan, send + 0.2), when, mtof(BUD_NOTES[e.k % BUD_NOTES.length]), 0.05, 0.9);
+
+      /* ---- transition ---- */
+      } else if (e.type === 'lift') {
+        rustle(bus(-0.55, 0.8), when, 3.2 / sp, 280, 5200, 0.05, 0.9, 0.75);
+        rustle(bus(0.55, 0.8), when + 0.08 / sp, 3.2 / sp, 300, 5600, 0.05, 0.9, 0.75);
+        swell(bus(0, 0.7), when, [50, 57, 62, 66], 0.045, 2.4 / sp, 3.2);
+      } else if (e.type === 'fall') {
+        rustle(bus(-0.4, 0.7), when, e.dur / sp, 3200, 320, 0.03, 0.8, 0.3);
+        rustle(bus(0.4, 0.7), when + 0.15 / sp, e.dur / sp, 2800, 300, 0.03, 0.8, 0.3);
+      } else if (e.type === 'grain') {
+        bell(bus(pan * 1.2, 0.9), when, mtof(e.m), 0.028 * e.g, 0.35);
+      } else if (e.type === 'letter') {
+        b = bus(pan, 0.6);
+        click(b, when, 0.05);
+        bell(b, when, mtof(e.m), 0.085, 1.4);
+      } else if (e.type === 'message') {
+        swell(bus(0, 0.7), when, [50, 57, 62, 66, 69], 0.06, 0.6 / sp, 5.5);
+        var ARP = [74, 78, 81, 86, 90, 93];
+        for (var q = 0; q < ARP.length; q++) {
+          bell(bus((q / (ARP.length - 1) - 0.5) * 0.9, 0.7), when + q * 0.06 / sp, mtof(ARP[q]), 0.11 - q * 0.008, 3.2);
+        }
+      } else if (e.type === 'note') {
+        b = bus(e.bass ? 0 : 0.1, 0.5);
+        for (var n = 0; n < e.ms.length; n++) bell(b, when, mtof(e.ms[n]), e.g, e.d);
+      } else if (e.type === 'shimmer') {
+        var len = e.dur / sp;
+        for (var s = 0; s < SHIMMER_NOTES.length; s++) {
+          var f = s / (SHIMMER_NOTES.length - 1);
+          bell(bus(-0.8 + 1.6 * f, 0.9), when + f * len * 0.8, mtof(SHIMMER_NOTES[s]), 0.03 * e.g, 0.9);
+        }
+        b = bus(-0.8, 0.9);
+        if (b._pan) { b._pan.setValueAtTime(-0.8, when); b._pan.linearRampToValueAtTime(0.8, when + len); }
+        rustle(b, when, len, 4000, 7000, 0.012 * e.g, 1.2, 0.5);
       }
     }
 
@@ -247,7 +322,60 @@ window.Bloom = window.Bloom || {};
     if (e.key === 'm' || e.key === 'M') setMuted(!muted);
   });
 
+  /* ---------- transition + message cues ---------- */
+  // `c` is the transition's timing summary; `sweep` = { start, per, dur } of the
+  // light sweeps over the finished message.
+  function messageCues(c, sweep) {
+    var ev = [], rnd = B.util.rng(4242), T0 = c.T0;
+    ev.push({ type: 'lift', t: T0 });
+    ev.push({ type: 'fall', t: T0 + 0.5, dur: Math.max(1, c.fallEnd - T0 - 0.5) });
+
+    // Glints while characters are in the air, denser when more are flying.
+    var peak = Math.max.apply(null, c.flying.concat([1]));
+    for (var b = 0; b < c.flying.length; b++) {
+      var n = Math.round(3.2 * c.flying[b] / peak);
+      for (var j = 0; j < n; j++) {
+        ev.push({ type: 'grain', t: T0 + (b + rnd()) * c.step, u: rnd(), g: 0.6 + 0.4 * rnd(),
+          m: GRAIN_NOTES[(rnd() * GRAIN_NOTES.length) | 0] });
+      }
+    }
+
+    // Letters: a rising music-box run per line as the words are "typed".
+    var last = T0, inLine = {};
+    c.letters.forEach(function (L) {
+      var k = inLine[L.line] = (inLine[L.line] || 0) + 1;
+      var m = PENTA[Math.min(PENTA.length - 1, (L.line === 0 ? 4 : 1) + k)];
+      ev.push({ type: 'letter', t: L.t, u: L.x, m: m });
+      if (L.t > last) last = L.t;
+    });
+
+    var done = last + 0.35, quietFrom = done + 2;
+    ev.push({ type: 'message', t: done });
+
+    if (cfg.birthdayTune) {
+      var t0 = done + 1.5;
+      TUNE.forEach(function (nt, q) {
+        var lastNote = q === TUNE.length - 1;
+        ev.push({ type: 'note', t: t0 + tuneTime(nt[1]), ms: [nt[0]], g: 0.15, d: lastNote ? 4.5 : 2.4 });
+      });
+      TUNE_BASS.forEach(function (bs) {
+        ev.push({ type: 'note', bass: true, t: t0 + tuneTime(bs[0]), ms: bs[1], g: 0.055, d: bs[0] === 22 ? 4.5 : 2 });
+      });
+      quietFrom = t0 + tuneTime(TUNE_LEN);
+    }
+
+    // The first three light sweeps once everything else has gone quiet.
+    var gains = [1, 0.7, 0.45], used = 0;
+    for (var s = 0; used < gains.length && s < 40; s++) {
+      var ts = sweep.start + s * sweep.per;
+      if (ts >= quietFrom) ev.push({ type: 'shimmer', t: ts, dur: sweep.dur, g: gains[used++] });
+    }
+    return ev;
+  }
+
   B.sound = {
+    messageCues: messageCues,
+
     // Called after every (re)build; the timeline is the same at every screen size.
     setEvents: function (list) {
       events = list.slice().sort(function (a, b) { return a.t - b.t; });
@@ -274,7 +402,12 @@ window.Bloom = window.Bloom || {};
 
     // Testing hooks (no UI).
     state: function () {
-      return { context: ac ? ac.state : 'none', muted: muted, events: events.length, next: next, played: played };
+      var types = {};
+      events.forEach(function (e) {
+        var s = types[e.type] || (types[e.type] = [0, e.t, e.t]);
+        s[0]++; s[2] = e.t;
+      });
+      return { context: ac ? ac.state : 'none', muted: muted, events: events.length, next: next, played: played, types: types };
     },
     // Render the whole timeline offline (for checking levels): resolves to an AudioBuffer.
     render: function (secs, rate) {

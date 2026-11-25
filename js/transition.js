@@ -22,6 +22,33 @@
     return c;
   }
 
+  // Timing summary for js/sound.js: roughly one landing per letter (the
+  // cursive lines are split into column bins, one per letter of the line),
+  // how many characters are in the air over time, and when the falling ends.
+  function soundCues(G, tg, parts, fallers, T0) {
+    var lines = B.config.lines, letters = [], step = 0.25, flying = [], fallEnd = T0;
+    for (var li = 0; li < lines.length; li++) {
+      var lc = tg.filter(function (c) { return c.line === li; });
+      if (!lc.length) continue;
+      var x0 = Infinity, x1 = -Infinity;
+      lc.forEach(function (c) { if (c.x < x0) x0 = c.x; if (c.x > x1) x1 = c.x; });
+      var nb = Math.max(1, lines[li].replace(/\s+/g, '').length), bins = [];
+      for (var b = 0; b < nb; b++) bins.push({ t: 0, x: 0, n: 0 });
+      lc.forEach(function (c) {
+        var bn = bins[Math.min(nb - 1, Math.floor((c.x - x0) / (x1 - x0 + 1) * nb))];
+        bn.t += c.arr; bn.x += c.x; bn.n++;
+      });
+      bins.forEach(function (bn) { if (bn.n) letters.push({ t: bn.t / bn.n, x: bn.x / bn.n / G.W, line: li }); });
+    }
+    parts.forEach(function (p) {
+      var b1 = Math.floor((p.dep + p.flight - T0) / step);
+      for (var b = Math.max(0, Math.floor((p.dep - T0) / step)); b <= b1; b++) flying[b] = (flying[b] || 0) + 1;
+    });
+    for (var k = 0; k < flying.length; k++) flying[k] = flying[k] || 0;
+    fallers.forEach(function (f) { if (f.show && f.dep + f.dur > fallEnd) fallEnd = f.dep + f.dur; });
+    return { T0: T0, letters: letters, step: step, flying: flying, fallEnd: fallEnd };
+  }
+
   function Transition(R, src, text, stars, T0) {
     var G = R.G, S = Math.min(G.W, G.H);
     this.R = R;
@@ -100,6 +127,7 @@
     });
     text.shadows.forEach(function (sh) { sh.t0 = sh.src.arr + 0.3; });
 
+    this.cues = soundCues(G, tg, parts, fallers, T0);
     this.parts = parts;
     this.fallers = fallers;
     this.targets = tg;
