@@ -7,6 +7,12 @@ thousands of colored characters. After the finished bouquet holds for a moment,
 its characters lift off and reassemble into a large white cursive
 **Happy Birthday!**, itself written in characters.
 
+The blooming has sound: each stem grows with a soft rustle, and each lily opens
+with a warm chord swell, rustling petals and a chime. A little sparkle plays as
+its stamens appear. The sounds are synthesized live with the Web Audio API (no
+audio files), all in one pentatonic key, and panned to where each flower sits.
+Press **M** to mute or unmute.
+
 The whole piece runs for about 45 seconds.
 
 ## Run it
@@ -28,8 +34,10 @@ Edit `js/config.js`:
 - `titleFont` / `titleColor`: the cursive face and color of the message
 - `promptLine`: an optional small typed line under the message (empty by default)
 - `timing.hold`: how long the finished bouquet stays on screen
+- `sound` / `volume`: turn the bloom sounds off, or make them quieter or louder
 
 Flower colors, positions, sizes and bloom order are in `js/bouquet-data.js`.
+The chime melody and chords are the `SONG` and `CHORDS` tables in `js/sound.js`.
 
 ## How it works
 
@@ -41,10 +49,14 @@ Flower colors, positions, sizes and bloom order are in `js/bouquet-data.js`.
 | `js/glyphs.js` | Sprite atlas, so each colored character is a single `drawImage` |
 | `js/text.js` | Turns the message into big ASCII letters with a gradient and drop shadow |
 | `js/transition.js` | Particle flight from bouquet to letters; finished characters are cached offscreen |
+| `js/sound.js` | Web Audio synth for the bloom sounds, scheduled from the same clock as the visuals |
 | `js/main.js` | Layout, phase timeline, overlays (cursor, twinkles, shimmer), resize handling |
 
 Everything is a pure function of one clock, so resizing mid-animation rebuilds
 the scene at the same moment, and switching tabs pauses the clock.
 
 Preview helpers (no visible UI): `?speed=4` plays faster, `?t=30` starts at second 30,
-`?autoplay` skips the "Tap Anywhere" screen.
+`?autoplay` skips the "Tap Anywhere" screen, `?mute` starts with sound off.
+Browsers only allow audio after a tap or click, so with `?autoplay` the sound
+begins at your first click. On iPhone the sound plays even when the silent
+switch is on (iOS 17+), the same way video does.

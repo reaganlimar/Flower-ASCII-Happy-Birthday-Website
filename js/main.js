@@ -65,6 +65,7 @@
     var bouquet = new B.GridScene(R);
     var info = B.buildBouquet(R, bouquet, cfg);
     bouquet.finalize();
+    B.sound.setEvents(info.sounds);
     var stars = B.addStars(R, bouquet, tm.cursorBlink + tm.cursorDrop + 1, info.end);
     bouquet.finalize();
     stars.forEach(function (s) { s.h1 = U.hash(s.i, 71, 1); s.h2 = U.hash(s.i, 72, 2); });
@@ -180,6 +181,7 @@
     last = now;
     clock += dt * cfg.speed;
     var t = clock;
+    B.sound.update(t);
     var m = t < S.holdEnd ? 'bloom' : t < S.transEnd ? 'trans' : 'final';
     var w0 = performance.now();
     if (m !== mode) {

@@ -15,6 +15,10 @@ window.Bloom = window.Bloom || {};
     // Skip the "Tap Anywhere" screen (?autoplay, or when jumping with ?t=).
     autoStart: params.has('autoplay') || num('t', 0) > 0,
 
+    // Bloom sound effects (synthesized, no files). ?mute starts silent; M toggles.
+    sound: !params.has('mute'),
+    volume: 0.9,
+
     // The message, one entry per line of big ASCII letters.
     lines: ['Happy', 'Birthday!'],
     // Optional little terminal line typed underneath at the very end ('' = none).

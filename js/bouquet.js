@@ -271,6 +271,7 @@
 
       // Stamens: six long pale filaments with rust anthers, and the pistil.
       var stT = sch.bloom + 5 * stagger + grow * 0.78;
+      sch.anthers = stT + 0.6; // when the anthers pop in (a sound cue)
       for (k = 0; k < 7; k++) {
         var pistil = k === 6;
         var sa0 = pistil ? (f.rot + 110 + rnd() * 40) * DEG : (f.rot + 30 + k * 60 + (rnd() - 0.5) * 26) * DEG - Math.PI / 2;
@@ -306,6 +307,7 @@
     var T0 = cfg.timing.cursorBlink + cfg.timing.cursorDrop;
     var ordered = D.flowers.slice().sort(function (a, b) { return a.order - b.order; });
     var firstBase = -1, lastBloom = 0;
+    var sounds = []; // sound cues for js/sound.js, on the same timeline
 
     ordered.forEach(function (f, k) {
       var P = stemPath(f, k);
@@ -317,10 +319,16 @@
       var bud = stemStart + stemDur * 0.85;
       var sch = { bud: bud, bloom: bud + (k === 0 ? 0.9 : 0.6) };
       lastBloom = Math.max(lastBloom, rasterFlower(f, sch));
+      var back = f.z < 1;
+      sounds.push({ type: 'stem', t: stemStart, dur: stemDur, u: f.u, k: k, back: back });
+      sounds.push({ type: 'bloom', t: sch.bloom, u: f.u, k: k, back: back, hero: k === 0 });
+      sounds.push({ type: 'sparkle', t: sch.anthers, u: f.u, k: k, back: back });
     });
 
     D.leaves.forEach(function (lf, k) {
-      rasterLeaf(lf, T0 + 5.5 + (lf.at - 1) * 1.65, 1.5 + lf.len * 3, 3 + k * 0.01, green, leafShape);
+      var t0 = T0 + 5.5 + (lf.at - 1) * 1.65;
+      rasterLeaf(lf, t0, 1.5 + lf.len * 3, 3 + k * 0.01, green, leafShape);
+      sounds.push({ type: 'leaf', t: t0 + U.hash(k, 5, 21) * 0.3, u: lf.u, k: k });
     });
 
     D.buds.forEach(function (bd, k) {
@@ -332,9 +340,10 @@
       rasterStem(P, t0, 0.8, 0.5 + k * 0.01);
       var tone = { dark: U.rgb(bd.col[0]), mid: U.rgb(bd.col[1]), light: U.rgb(bd.col[2]), hi: U.rgb(bd.col[2]) };
       rasterLeaf(bd, t0 + 0.7, 1.0, 2.5 + k * 0.01, tone, budShape);
+      sounds.push({ type: 'bud', t: t0 + 1.4, u: bd.u, k: k });
     });
 
-    return { firstBase: firstBase, end: endT };
+    return { firstBase: firstBase, end: endT, sounds: sounds };
   };
 
   /* Sparse, dim specks in the background, like the reference photo. */
