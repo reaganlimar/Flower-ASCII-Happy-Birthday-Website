@@ -1,0 +1,55 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: block;
+  background: #000;
+}
+
+/* Small terminal line typed under the final message. */
+#prompt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  text-align: center;
+  white-space: pre;
+  pointer-events: none;
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  font-weight: 400;
+  font-size: clamp(12px, 1.45vw, 19px);
+  letter-spacing: 0.08em;
+  color: #d9d2c3;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+#prompt.on {
+  opacity: 0.88;
+}
+
+#prompt .cursor {
+  display: inline-block;
+  margin-left: 0.2em;
+  color: #f4ecdc;
+  animation: blink 1.06s steps(1, end) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}

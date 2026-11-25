@@ -1,0 +1,48 @@
+# for you
+
+A small digital birthday card. On a black screen, a terminal cursor blinks, then
+a bouquet of pink lilies grows one stem and one flower at a time, built from
+thousands of colored characters. After the finished bouquet holds for a moment,
+its characters lift off and reassemble into a large white cursive
+**Happy Birthday!**, itself written in characters.
+
+The whole piece runs for about 45 seconds.
+
+## Run it
+
+No build step and no dependencies. Either:
+
+- open `index.html` directly in a browser, or
+- serve the folder locally: `python -m http.server 5173`, then visit http://localhost:5173
+
+It's a static site, so you can host it anywhere (GitHub Pages, Netlify, Vercel...).
+The two fonts (JetBrains Mono for the characters, Pacifico for the cursive
+message) load from Google Fonts. Without a connection, it falls back to system fonts.
+
+## Personalize
+
+Edit `js/config.js`:
+
+- `lines`: the big message, one entry per line (default `['Happy', 'Birthday!']`)
+- `titleFont` / `titleColor`: the cursive face and color of the message
+- `promptLine`: an optional small typed line under the message (empty by default)
+- `timing.hold`: how long the finished bouquet stays on screen
+
+Flower colors, positions, sizes and bloom order are in `js/bouquet-data.js`.
+
+## How it works
+
+| File | Role |
+| --- | --- |
+| `js/bouquet-data.js` | The bouquet: each lily's palette, position, size, angle, depth and bloom order, plus leaves and buds |
+| `js/bouquet.js` | Rasterizes each flower, stem and leaf into timed character "layers" (petals unfold from the center, then the throat, then stamens) |
+| `js/scene.js` | Per-cell layer stacks; redraws only cells that change each frame |
+| `js/glyphs.js` | Sprite atlas, so each colored character is a single `drawImage` |
+| `js/text.js` | Turns the message into big ASCII letters with a gradient and drop shadow |
+| `js/transition.js` | Particle flight from bouquet to letters; finished characters are cached offscreen |
+| `js/main.js` | Layout, phase timeline, overlays (cursor, twinkles, shimmer), resize handling |
+
+Everything is a pure function of one clock, so resizing mid-animation rebuilds
+the scene at the same moment, and switching tabs pauses the clock.
+
+Preview helpers (no visible UI): `?speed=4` plays faster, `?t=30` starts at second 30.
